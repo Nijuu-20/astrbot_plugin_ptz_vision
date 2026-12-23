@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import secrets
 from dataclasses import asdict
@@ -59,6 +60,14 @@ class Panel:
             issue = str(exc)
         idle_count = sum(v.idle for v in presets.views) if presets else 0
         provider_ready = bool(c.provider and c.context.get_provider_by_id(c.provider))
+        activity = self.link.activity
+        activity.bump()
+        if grant and c.idle_allowed:
+            try:
+                async with asyncio.timeout(3):
+                    await self.link.policy(grant)
+            except Exception:
+                activity.quota = ""
         return dict(
             guard=self.guard,
             enabled=c.available and not issue and provider_ready,
@@ -78,6 +87,28 @@ class Panel:
             idle_switch=not c._idle_off.exists(),
             idle_config=c.config.get("idle_enabled") is True,
             idle_notice=c.idle_notice,
+            person_enabled=self.link.people_enabled,
+            person_feed=self.link.feed_state
+            if self.link.people_enabled and c.idle_allowed and grant
+            else "未开启或未授权",
+            person_note=self.link.entry_notice,
+            rearm_seconds=self.link.rearm_seconds,
+            same_city=self.link.same_city,
+            boost=self.link.boost_enabled,
+            trace=list(self.link.trace) if grant and c.idle_allowed else [],
+            quiet_ready=bool(
+                grant
+                and c.idle_allowed
+                and self.link.boost_enabled
+                and self.link.latch.silence(monotonic()) >= self.link.quiet_minutes * 60
+            ),
+            empty_threshold=self.link.empty_threshold,
+            quiet_minutes=self.link.quiet_minutes,
+            counts=dict(activity.counts),
+            counts_saved=activity.saved,
+            material=activity.material,
+            delivery=activity.delivery,
+            quota=activity.quota if grant and c.idle_allowed else "",
             after_minutes=c.config.get("idle_after_minutes", 10),
             interval=c.config.get("consider_minutes", 20),
             next_minutes=self.link.minutes_to_check,
@@ -85,7 +116,17 @@ class Panel:
             outcome=c.outcome,
             busy=c.busy_kind,
             owner_bound=c.binding.ready,
-            views=[asdict(v) for v in presets.views] if presets else [],
+            views=[
+                {
+                    **asdict(v),
+                    "streak": self.link.empty_streaks.get(self.link.group_key(v), 0)
+                    if v.idle and c.idle_allowed and grant
+                    else 0,
+                }
+                for v in presets.views
+            ]
+            if presets
+            else [],
             revision=presets.revision if presets else "",
         )
 
@@ -113,9 +154,11 @@ class Panel:
             target = body.get("target", "")
             name = body.get("name", "")
             revision = body.get("revision", "")
+            city = body.get("city")
             idle = body.get("idle", False)
             if (
                 not all(isinstance(x, str) for x in (action, target, name, revision))
+                or (city is not None and not isinstance(city, str))
                 or type(idle) is not bool
             ):
                 raise VisionError("操作参数无效。")
@@ -129,10 +172,11 @@ class Panel:
                 self.link.forget()
             else:
                 position = await self.ctrl.manage(
-                    action, target, revision=revision, name=name, idle=idle
+                    action, target, revision=revision, name=name, idle=idle, city=city
                 )
                 if action in ("save", "edit", "remove"):
                     self.link.forget()
+            self.link.ensure_feed()
             response = await self.status()
             if position:
                 response["position"] = asdict(position)

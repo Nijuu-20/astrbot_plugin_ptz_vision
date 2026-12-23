@@ -17,8 +17,15 @@ class View:
     name: str
     point: Position
     idle: bool = False
+    city: str = ""
 
     def __post_init__(self):
+        if not isinstance(self.city, str) or not re.fullmatch(
+            r"[\u3400-\u9fffA-Za-z0-9_-]{0,24}", self.city
+        ):
+            raise VisionError(
+                "城市标签可留空，最多填写 24 个汉字、字母、数字、短横线或下划线。"
+            )
         if (
             not isinstance(self.name, str)
             or not re.fullmatch(r"[\u3400-\u9fffA-Za-z0-9_-]{1,16}", self.name)
@@ -51,7 +58,9 @@ class Presets:
             return cls(
                 raw["fingerprint"],
                 tuple(
-                    View(v["name"], Position(**v["point"]), v["idle"])
+                    View(
+                        v["name"], Position(**v["point"]), v["idle"], v.get("city", "")
+                    )
                     for v in raw["views"]
                 ),
             )
@@ -78,6 +87,20 @@ class Presets:
             if view.name == name and (not autonomous or view.idle):
                 return view
         raise VisionError("此位置不存在或未获本次观察授权。")
+
+    def route(self, first: str, *, same_city: bool) -> tuple[View, ...]:
+        """Never infer a city from a display name, device address or model output."""
+        start = self.get(first, autonomous=True)
+        route = [start]
+        if same_city and start.city:
+            for view in self.views:
+                if (
+                    view.idle
+                    and view.city == start.city
+                    and not any(view.point.near(prev.point) for prev in route)
+                ):
+                    route.append(view)
+        return tuple(route)
 
     def replace(self, old_name: str, new: View | None) -> Presets:
         if old_name:

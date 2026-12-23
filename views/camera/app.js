@@ -69,6 +69,25 @@ function render(s) {
   $('gate').textContent=count+' 个授权位 · 无每日次数上限';
   $('linked').textContent=s.authorized?'已授权 · 仅本人':s.companion==='已连接'?'已连接 · 待授权':s.companion;
   $('share').textContent=s.ambient?'由陪伴插件决定':'未启用';
+  $('quota').textContent=s.quota?'已用 '+s.quota:'暂不可用';
+  const c=s.counts;
+  const steps=s.trace?.length?s.trace:['本次运行尚无自动观察决策'];
+  $('trace').replaceChildren(...steps.map(step=>el('li',step)));
+  $('counterNote').textContent=s.counts_saved?'北京时间 · 仅统计启用此版本后的自动观察':'今日计数暂时仅在内存中';
+  $('people').textContent=s.person_enabled?s.person_feed+' · '+c.entries+' 次新信号':'已关闭';
+  $('entryCounts').textContent=c.entry_choices+' 次决策 · '+c.entry_views+' 个画面';
+  $('timerCounts').textContent=c.timed_choices+' 次决策 · '+c.timed_views+' 个画面';
+  $('roundCounts').textContent=c.view_rounds+' 轮观察 · '+c.declined+' 次放弃 · '+c.stopped+' 次谨慎停止';
+  $('personPolicy').textContent=s.person_enabled?'人形触发从当前授权位开始。连续上报会合并，收到离开通知或信号中断 '+s.rearm_seconds+' 秒后可再次触发。':'可在插件配置中开启人形触发。';
+  $('entryNote').textContent=s.person_note?'最近一次处理 · '+s.person_note:'';
+  $('cityPolicy').textContent=s.same_city?'同城补看已开启。无重点时按列表顺序查看同一城市的其他授权位，找到重点即停。':'同城补看未开启，每轮只看一个位置。';
+  $('topicCounts').textContent=c.topics+' 轮有话题 · '+c.deduplicated+' 次去重 · '+c.boosted+' 次优先接收';
+  $('extraCounts').textContent=c.extra_views+' 个补看画面 · '+c.empty_rounds+' 轮看完无重点';
+  $('boostPolicy').textContent=s.boost?'同组连续 '+s.empty_threshold+' 轮无重点，且连续在线 '+s.quiet_minutes+' 分钟无人形回报，再次触发并看清一人清醒时，优先考虑合适的话题。'+(s.quiet_ready?'时长条件已满足。':'时长条件尚未满足。'):'久无人形后的话题加权未开启。';
+  $('offerCounts').textContent=c.submitted+' 次提交 · '+c.accepted+' 次接收 · '+c.rejected+' 次拒收'+(c.unknown?' · '+c.unknown+' 次待确认':'');
+  $('deliveryCounts').textContent=c.delivered+' 次确认送达 · '+c.expired+' 次过期 · '+c.skipped+' 次跳过';
+  $('material').textContent='最近观察 · '+s.material;
+  $('receipt').textContent='最近接收的素材 · '+s.delivery;
   $('last').textContent=s.last?s.outcome+' · '+s.last:'本次运行尚无';
   $('policy').textContent=s.authorized?'私聊空闲 '+s.after_minutes+' 分钟后，每 '+s.interval+' 分钟由机器人决定是否观察。分享沿用陪伴小屋的免打扰与消息额度。':'在陪伴小屋的本人私聊窗口打开「外部插件授权」，选择本插件并授权生活状态。如需主动分享，另选「提交主动联系素材」。';
   const next=s.auto_ready&&s.next_minutes>0?'约 '+s.next_minutes+' 分钟后再次检查空闲状态':'';
@@ -82,7 +101,9 @@ function render(s) {
   const disabled=s.paused||!s.configured||!!s.issue;
   for(const [i,v] of s.views.entries()){
     const row=el('div','','preset'), info=el('div','');
-    info.append(el('b',v.name),el('small',v.idle?'私聊与空闲观察':'仅私聊观察'));
+    const scope=v.idle?'私聊与空闲观察':'仅私聊观察';
+    info.append(el('b',v.name),el('small',(v.city||'未分组')+' · '+scope));
+    if(s.boost&&v.streak) info.append(el('small','本组连续 '+v.streak+' 轮未见重点'));
     const edit=el('button','编辑','link'),go=el('button','转向','minor');
     edit.disabled=go.disabled=disabled;
     edit.onclick=()=>openEditor(v);
@@ -126,6 +147,7 @@ function openEditor(view) {
   removal=false;
   $('formTitle').textContent=editing?'编辑位置':'保存当前朝向';
   $('name').value=editing;
+  $('city').value=view?.city||'';
   $('allowed').checked=view?.idle||false;
   $('replace').checked=false;
   $('replaceLabel').hidden=!editing;
@@ -148,7 +170,7 @@ $('remove').onclick=()=>{
 $('editForm').onsubmit=e=>{
   e.preventDefault();
   const action=!editing||$('replace').checked?'save':'edit';
-  act({action,target:editing,name:$('name').value.trim(),idle:$('allowed').checked},'已保存预设位和授权。');
+  act({action,target:editing,name:$('name').value.trim(),city:$('city').value.trim(),idle:$('allowed').checked},'已保存预设位和授权。');
 };
 $('add').onclick=()=>openEditor();
 $('read').onclick=()=>act({action:'position'},'已读取云台位置，没有取景。');

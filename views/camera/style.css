@@ -32,5 +32,16 @@ dialog{width:min(425px,95%);padding:24px;color:var(--ink)}dialog::backdrop{backg
 input[type=text],#name{display:block;width:100%;padding:8px 10px;margin-top:5px;border:1px solid #cad9d1;border-radius:9px}
 .choice{display:flex;gap:8px;font-size:13px}input[type=checkbox]{accent-color:var(--green);width:17px;height:17px;margin:0}dialog p{margin-top:13px}#formIssue:not(:empty){margin-top:10px;padding:10px;font-size:13px}
 .dialogActions{margin-top:22px;gap:6px}.dialogActions span{flex:1}
+.activity{margin-top:18px}.activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.decision{background:var(--mist);padding:12px 16px;border-radius:12px;margin-bottom:12px}
+.decision h3{font-size:12px;color:var(--soft);font-weight:500}
+#trace{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;list-style:none;margin:5px 0 0;padding:0;font-size:13px;font-weight:600}
+#trace li+li:before{content:"→";color:#649686;margin-right:10px}#trace li:last-child{color:var(--green)}
+.rules{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:13px}
+.rules summary{cursor:pointer;color:var(--green);font-weight:600}.rules ol,.rules ul{padding-left:21px}.rules li{margin:6px 0}
+.activity .line b{text-align:right;overflow-wrap:anywhere}.activity .line span{flex-shrink:0}.activity .card-head{flex-wrap:wrap}
+.preset small{overflow-wrap:anywhere}.preset>div{min-width:0}.preset b{overflow-wrap:anywhere}
+@media(max-width:850px){.activity-grid{grid-template-columns:1fr;gap:12px}}
+@media(max-width:480px){.activity .line{flex-wrap:wrap;gap:3px}.activity .line b{text-align:left}}
 @media(max-width:790px){main{padding:20px 14px}.layout{grid-template-columns:1fr}.strip>div{padding:0 14px}.strip b{font-size:14px}.card{padding:18px}.mark{width:44px;height:44px}.controls{justify-content:space-evenly}.dial{height:216px}}
 @media(max-width:540px){header{flex-wrap:wrap;gap:15px;margin-bottom:15px}.actions{width:100%;display:grid;grid-template-columns:1fr 1fr}h1{font-size:22px}.strip{grid-template-columns:1fr;padding:0 15px}.strip>div{padding:11px 0;grid-template-columns:85px auto;align-items:center}.strip>div+div{border-left:0;border-top:1px solid var(--line)}.strip span{grid-column:2}.controls{gap:14px}.pad{grid-template-columns:repeat(3,37px)}.preset{gap:6px}.number{min-width:26px;height:26px}.preset .minor{padding:4px 9px}.card{padding:15px}.readout{padding:9px 11px}.card-head{gap:3px}}

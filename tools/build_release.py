@@ -16,18 +16,21 @@ FILES = (
     "README.md",
     "__init__.py",
     "_conf_schema.json",
+    "activity.py",
     "camera.py",
     "check_camera.py",
     "companion.py",
     "controller.py",
     "dashboard.py",
     "device.py",
+    "docs/decisions.md",
     "docs/hardware.md",
     "docs/verification.md",
     "frame_worker.py",
     "main.py",
     "metadata.yaml",
     "pair.py",
+    "people.py",
     "presets.py",
     "requirements.txt",
     "views/camera/app.js",
@@ -62,11 +65,26 @@ def collect() -> dict[str, bytes]:
     ):
         if defaults[key]["default"] != "":
             raise ValueError(f"Local field must be empty: {key}")
-    for key in ("enabled", "idle_enabled", "share_interesting"):
+    for key in (
+        "enabled",
+        "idle_enabled",
+        "share_interesting",
+        "people_enabled",
+        "same_city_fallback",
+        "return_boost",
+    ):
         if defaults[key]["default"] is not False:
             raise ValueError(f"Default must be disabled: {key}")
     if f"name: {NAME}\n".encode() not in contents["metadata.yaml"]:
         raise ValueError("Package and manifest name differ")
+    version = re.search(
+        rb"^version: ([0-9]+\.[0-9]+\.[0-9]+)$", contents["metadata.yaml"], re.M
+    )
+    if not version or not re.search(
+        rb'@register\(\s*PLUGIN_ID,[^)]*"' + re.escape(version[1]) + rb'"\s*,?\s*\)',
+        contents["main.py"],
+    ):
+        raise ValueError("Plugin registration must match the manifest version")
     return contents
 
 

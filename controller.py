@@ -123,6 +123,7 @@ class Observation:
     text: str
     noted: float
     sequence: bool = False
+    origin: Position | None = None
 
     def material(self) -> str:
         # Keep observations out of system instructions and mark the timestamp.
@@ -145,6 +146,7 @@ class Controller:
         self._idle_off = folder / "idle_off"
         self._paused = self._shutter.exists()
         self._returning = False
+        self.ignore_entries_until = 0.0
         self.last = ""
         self.outcome = ""
         self.busy_kind = ""
@@ -269,6 +271,7 @@ class Controller:
         revision: str = "",
         name: str = "",
         idle: bool = False,
+        city: str | None = None,
     ) -> Position | None:
         """Only an authenticated operator can change the local preset list."""
         async with self.exclusive("control"):
@@ -277,9 +280,13 @@ class Controller:
                 action in ("save", "edit", "remove") or (action == "move" and revision)
             ) and revision != presets.revision:
                 raise VisionError("预设位已变更，请刷新后重试。")
+            if action in ("save", "edit") and city is None:
+                city = presets.get(target).city if target else ""
             if action in ("edit", "remove"):
                 old = presets.get(target)
-                updated = View(name, old.point, idle) if action == "edit" else None
+                updated = (
+                    View(name, old.point, idle, city) if action == "edit" else None
+                )
                 presets.replace(target, updated).store(self.folder)
                 self.serial += 1
                 return None
@@ -292,11 +299,16 @@ class Controller:
                 if action == "move":
                     if target == "当前":
                         raise VisionError("请选择要移动到的方向或预设位。")
-                    return await self._aim(cam, pos, presets, target, False)
+                    try:
+                        return await self._aim(cam, pos, presets, target, False)
+                    finally:
+                        self.ignore_entries_until = monotonic() + 8
                 if action == "save":
                     if not cam.absolute or not cam.absolute.contains(pos):
                         raise VisionError("该坐标无法用于预设位。")
-                    presets.replace(target, View(name, pos, idle)).store(self.folder)
+                    presets.replace(target, View(name, pos, idle, city)).store(
+                        self.folder
+                    )
                     self.serial += 1
                 return pos
 
@@ -309,6 +321,8 @@ class Controller:
         *,
         gate: Gate,
         autonomous: bool = False,
+        in_place: bool = False,
+        expected_origin: Position | None = None,
     ) -> Observation:
         """Confirm the selected angle before and after capture, then return before inference."""
         if (
@@ -319,6 +333,8 @@ class Controller:
             raise VisionError("取景参数无效。")
         if autonomous and quality != "standard":
             raise VisionError("空闲观察只使用普通画质。")
+        if in_place and not autonomous:
+            raise VisionError("人形事件仅可使用已授权的空闲观察位置。")
         started = self.serial
         async with self.exclusive("idle" if autonomous else "chat"):
             device, presets = self.setup()
@@ -340,10 +356,20 @@ class Controller:
             async with Camera(device) as cam:
                 await cam.prepare()
                 origin = await cam.settled()
+                if expected_origin is not None and not origin.near(expected_origin):
+                    raise VisionError("观察期间镜头已被转动，本轮到此为止。")
                 await check()
                 external = False
                 try:
-                    aimed = await self._aim(cam, origin, presets, target, autonomous)
+                    if in_place:
+                        # The person event refers to the current view. Never chase it.
+                        if not presets.get(target, autonomous=True).point.near(origin):
+                            raise VisionError("触发后镜头已转向，已跳过本次观察。")
+                        aimed = origin
+                    else:
+                        aimed = await self._aim(
+                            cam, origin, presets, target, autonomous
+                        )
                     await check()
                     before, stable = await cam.status()
                     if not stable or not aimed.near(before):
@@ -370,11 +396,18 @@ class Controller:
                             ) from None
                         finally:
                             self._returning = False
+                            self.ignore_entries_until = monotonic() + 8
             await check()
-            text = await describe(self.context, self.provider, frames, question)
+            text = await describe(
+                self.context, self.provider, frames, question, autonomous=autonomous
+            )
             del frames
             await check()
-            result = Observation(target, stamp, text, monotonic(), quality == "motion")
+            result = Observation(
+                target, stamp, text, monotonic(), quality == "motion", origin
+            )
             self.last = stamp
-            self.outcome = "空闲观察" if autonomous else "私聊观察"
+            self.outcome = (
+                "人形触发观察" if in_place else "空闲观察" if autonomous else "私聊观察"
+            )
             return result

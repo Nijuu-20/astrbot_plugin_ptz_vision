@@ -164,13 +164,19 @@ class Onvif:
             f"<s:Header>{self._auth_header() if auth else ''}</s:Header>"
             f"<s:Body><t:{name}>{body}</t:{name}></s:Body></s:Envelope>"
         )
+        return await self._post(name, self.base + path, action, envelope)
+
+    async def _post(
+        self, name: str, url: str, action: str, envelope: str, *, timeout: float = 4
+    ) -> ET.Element:
+        """Send a SOAP envelope to an endpoint validated by the calling service."""
         headers = {
             "Content-Type": f"application/soap+xml; charset=utf-8; action={action}",
             "SOAPAction": action,
         }
         try:
             async with self.client.stream(
-                "POST", self.base + path, headers=headers, content=envelope.encode()
+                "POST", url, headers=headers, content=envelope.encode(), timeout=timeout
             ) as res:
                 if res.status_code in (401, 403):
                     raise Rejected("设备拒绝登录，请核对设备管理密码及摄像头时间。")

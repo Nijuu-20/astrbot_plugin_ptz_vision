@@ -55,10 +55,46 @@
     "default": 20,
     "hint": "这是判断间隔。机器人可以决定本次不看。"
   },
+  "people_enabled": {
+    "type": "bool",
+    "description": "检测到人形时额外考虑观察一次",
+    "default": false,
+    "hint": "仅在空闲且当前方向为唯一授权位时从原位开始。连续上报合并，不追踪人形，不改变定时观察间隔。"
+  },
+  "person_rearm_seconds": {
+    "type": "int",
+    "description": "人形信号中断多久后视为新一次进入（秒）",
+    "default": 60,
+    "hint": "适用于摄像头没有上报离开的情况，范围 15 至 900 秒。连续上报会合并，收到明确离开事件后可提前重新触发。"
+  },
+  "same_city_fallback": {
+    "type": "bool",
+    "description": "无重点时依次补看同城授权机位",
+    "default": false,
+    "hint": "在镜头工作台编辑城市。仅按完全相同的非空标签分组，每轮每个方向最多一次。私聊点看不受影响。"
+  },
+  "return_boost": {
+    "type": "bool",
+    "description": "连续未见重点且久无人形后，优先考虑合适的聊天话题",
+    "default": false,
+    "hint": "两个阈值须同时满足。仅当新的人形事件触发观察且画面确认一位清醒的人时生效，仍受陪伴插件的联系策略限制。"
+  },
+  "empty_rounds_before_boost": {
+    "type": "int",
+    "description": "同组连续完整观察未见重点的轮数",
+    "default": 3,
+    "hint": "范围 2 至 100 轮。放弃、未看完或识别失败不累计。"
+  },
+  "person_silence_minutes": {
+    "type": "int",
+    "description": "连续未收到人形阳性信号的分钟数",
+    "default": 60,
+    "hint": "范围 5 至 1440 分钟。仅计算事件订阅在线的时间，断线后重新计时。"
+  },
   "share_interesting": {
     "type": "bool",
-    "description": "允许把有趣的变化交给陪伴插件判断是否分享",
+    "description": "允许陪伴插件根据日常活动或少见景象决定是否主动搭话",
     "default": false,
-    "hint": "还需要在陪伴小屋授权「提交主动联系素材」。不会由本插件直接发送 QQ 消息。"
+    "hint": "例如看到有人在电脑前，聊一句在忙什么或玩什么。还需要在陪伴小屋授权「提交主动联系素材」。最终是否联系由陪伴插件判断。"
   }
 }

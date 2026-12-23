@@ -60,18 +60,59 @@
           <section class="card">
             <div class="card-head"><h2>预设位置</h2><button id="add" class="link">＋ 保存当前朝向</button></div>
             <div id="views"></div>
+            <p class="muted" id="cityPolicy"></p>
             <p class="muted">首个位置用于回正。临时观察会在取景后回到转动前的方向。</p>
           </section>
           <section class="card">
             <div class="card-head"><h2>陪伴小屋</h2><button id="toggle" class="minor">停止主动观察</button></div>
             <div class="line"><span>私聊窗口</span><b id="linked"></b></div>
             <div class="line"><span>主动联系素材</span><b id="share"></b></div>
+            <div class="line"><span>今日主动联系额度</span><b id="quota"></b></div>
             <div class="line"><span>最近取景</span><b id="last"></b></div>
             <p class="muted" id="policy"></p>
             <p class="muted" id="statusNote"></p>
           </section>
         </div>
       </div>
+      <section class="card activity" aria-label="今日自动观察与主动联系">
+        <div class="card-head"><h2>今日自动观察</h2><small id="counterNote"></small></div>
+        <div class="decision"><h3>最近一次决策</h3><ol id="trace" aria-live="polite"></ol></div>
+        <div class="activity-grid">
+          <div>
+            <div class="line"><span>人形事件</span><b id="people"></b></div>
+            <div class="line"><span>人形触发</span><b id="entryCounts"></b></div>
+            <div class="line"><span>定时观察</span><b id="timerCounts"></b></div>
+            <div class="line"><span>合计</span><b id="roundCounts"></b></div>
+            <p class="muted" id="personPolicy"></p>
+            <p class="muted" id="entryNote"></p>
+          </div>
+          <div>
+            <div class="line"><span>话题筛选</span><b id="topicCounts"></b></div>
+            <div class="line"><span>同城补看</span><b id="extraCounts"></b></div>
+            <div class="line"><span>素材提交</span><b id="offerCounts"></b></div>
+            <div class="line"><span>视觉私聊</span><b id="deliveryCounts"></b></div>
+            <p class="muted" id="material"></p>
+            <p class="muted" id="receipt"></p>
+            <p class="muted" id="boostPolicy"></p>
+          </div>
+        </div>
+        <details class="rules">
+          <summary>查看观察决策树</summary>
+          <ol>
+            <li><b>先判断能否看。</b> 需要私聊空闲、窗口已授权，镜头可用。免打扰、睡眠或正在忙时跳过。</li>
+            <li><b>再决定要不要看。</b> 定时考虑可选任一授权位。人形触发只从当前唯一匹配的授权位开始。选择不看即结束。</li>
+            <li><b>看清后再决定下一步。</b>
+              <ul>
+                <li>明确有话题就结束取景，进入话题判断。</li>
+                <li>明确无重点或只有普通活动时，按同城设置逐个补看。每个角度最多看一次。</li>
+                <li>遇到多人、疑似睡着、隐私、看不清、设备异常或授权改变，停止本轮。</li>
+              </ul>
+            </li>
+            <li><b>只考虑一个话题。</b> 看完仍无重点时，本组累计一轮。久无人形后的优先机制只在两个阈值同时满足、且本轮确实看清一人清醒时生效。若只有普通活动，可考虑一句轻问候。</li>
+            <li><b>由陪伴插件决定联系。</b> 同类话题接收后一小时去重，素材十分钟有效。接收后仍可能跳过或过期，只有取得送达回执才计入视觉私聊。</li>
+          </ol>
+        </details>
+      </section>
       <footer>只有绑定的私聊能调用镜头。取景时画面会交给选定的视觉模型，插件不保存照片、不录音。暂停只停止本插件的调用。</footer>
     </div>
   </main>
@@ -79,9 +120,10 @@
     <form id="editForm">
       <h2 id="formTitle">保存预设位</h2>
       <label>名称<input id="name" required maxlength="16" autocomplete="off" placeholder="例如 书桌"></label>
+      <label>城市标签（可选）<input id="city" type="text" maxlength="24" autocomplete="off" placeholder="留空时不与其他机位联动"></label>
       <label class="choice"><input id="allowed" type="checkbox">允许机器人空闲时看这个位置</label>
       <label class="choice" id="replaceLabel"><input id="replace" type="checkbox">用镜头当前朝向重新标定</label>
-      <p id="editNote">未勾选主动观察的位置仅供本人私聊按需使用。</p>
+      <p id="editNote">城市标签须完全一致才可补看。未勾选的位置仅供本人私聊按需使用。</p>
       <div id="formIssue" role="alert"></div>
       <div class="dialogActions"><button type="button" class="link danger" id="remove">移除位置</button><span></span><button type="button" id="cancel" class="plain">取消</button><button type="submit" id="save">保存</button></div>
     </form>

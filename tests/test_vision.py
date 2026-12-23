@@ -79,6 +79,10 @@ class Lens:
 class Host:
     def __init__(self, lens):
         self.lens = lens
+        self.choices = []
+        self.expected_names = ["一号位", "二号位"]
+        self.frames = []
+        self.answer = {"accepted": True}
         self.choice = "二号位"
         self.observation = "【值得分享】窗外出现彩虹。"
         self.signals = []
@@ -116,7 +120,8 @@ class Host:
         return dict(self.rec)
 
     async def get_role_context_snapshot(self, **kwargs):
-        assert kwargs["window_id"] == "w1" and kwargs["authorization_version"] == "v1"
+        assert kwargs["window_id"] == "w1"
+        assert kwargs["authorization_version"] == self.rec["authorization_version"]
         return {
             "schema": "companion.role-context-snapshot.v1",
             "proactive_status": self.state,
@@ -125,19 +130,25 @@ class Host:
 
     async def submit_proactive_signal(self, id, **kwargs):
         self.signals.append(kwargs)
-        return {"accepted": True}
+        return self.answer
 
     async def llm_generate(self, **kwargs):
         assert kwargs["tools"] is None and kwargs["contexts"] == []
         assert kwargs["chat_provider_id"] == "vision"
         if "image_urls" not in kwargs:
-            assert json.loads(kwargs["prompt"])["可选位置"] == ["一号位", "二号位"]
+            names = json.loads(kwargs["prompt"])["可选位置"]
+            self.choices.append(names)
+            assert names == self.expected_names
             return NS(completion_text=self.choice)
         self.lens.events.append(("describe", len(kwargs["image_urls"])))
+        self.vision_prompt = kwargs["prompt"]
+        self.vision_system = kwargs["system_prompt"]
         assert all(
             s.startswith("data:image/jpeg;base64,") for s in kwargs["image_urls"]
         )
-        return NS(completion_text=self.observation)
+        return NS(
+            completion_text=self.frames.pop(0) if self.frames else self.observation
+        )
 
 
 @pytest.fixture()
@@ -291,11 +302,93 @@ async def test_idle_callback_and_private_digest_expiry_and_grant_change(rig):
     assert not await link.get_context(req, scope="private")
     host.rec["authorization_version"] = "v1"
     obs, ver = link.recent
-    await link._offer(host.rec, obs)
+    await link._offer(host.rec, obs, companion_module.SCENERY)
     assert len(host.signals) == 1
     link.recent = (replace(obs, noted=monotonic() - 901), ver)
     assert not await link.get_context(req, scope="private")
     assert not link.recent
+
+
+@pytest.mark.parametrize(
+    ("activity", "terms"),
+    [
+        ("【电脑前】有个人坐在电脑前，屏幕字看不清。", ("游戏", "忙")),
+        ("【手柄】有人手持游戏手柄。", ("游戏",)),
+        ("【卧床】有个人睁着眼躺在床上。", ("盹", "手机")),
+        ("【卧床看手机】一个人躺在床上看手机。", ("刷",)),
+        ("【看书】一个人正在看书。", ("书",)),
+        ("【用餐】一个人正在吃饭。", ("吃",)),
+    ],
+)
+async def test_idle_question_only_and_plain_private_digest(rig, activity, terms):
+    rig.host.observation = activity
+    await rig.link._cycle()
+    # The vision provider caps the observation question at 160 characters.
+    assert rig.host.vision_prompt.endswith(companion_module.IDLE_QUESTION)
+    assert rig.lens.events.count("frame") == 1
+    (signal,) = rig.host.signals
+    assert signal["urgency"] == "ambient" and signal["purpose"] == "chat"
+    assert signal["ttl_seconds"] == 600 and "user_explicit" not in signal
+    summary = signal["summary"]
+    assert all(word in summary for word in terms)
+    assert summary.count("？") == 1
+    fact = activity.split("】", 1)[1]
+    assert all(
+        word not in summary for word in (fact, "我看到", "二号位", "北京时间", "【")
+    )
+    req = dict(context=NS(key="w1"), role_id="r1", scope="private", user_id="111")
+    digest = await rig.link.get_context(req, scope="private")
+    assert fact in digest and "【" not in digest and "？" not in digest
+
+
+@pytest.mark.parametrize(
+    "activity",
+    [
+        "床上放着手机，椅子是空的。",
+        "电脑前有一人，屏幕上写着【电脑前】。",
+        "【电脑前】",
+        "【电脑前】电脑前没有人。",
+        "【卧床】一个人闭着眼，可能睡着了。",
+        "【卧床】两个人在床边。",
+        "【卧床】涉及隐私，不描述。",
+        "【电脑前】【用餐】一个人坐着。",
+        "【未知】有人玩手机。",
+    ],
+)
+async def test_uncertain_or_contradictory_activity_cannot_offer(rig, activity):
+    rig.host.observation = activity
+    await rig.link._cycle()
+    assert not rig.host.signals
+
+
+@pytest.mark.parametrize("case", ["opt-out", "no-grant"])
+async def test_activity_requires_both_opt_in_and_grant(rig, case):
+    rig.host.observation = "【电脑前】一个人面向电脑。"
+    if case == "opt-out":
+        rig.ctrl.config["share_interesting"] = False
+    else:
+        rig.host.rec["capabilities"] = [READ]
+    await rig.link._cycle()
+    assert rig.link.recent and not rig.host.signals
+
+
+async def test_activity_cooldown_survives_view_wording_and_topic_changes(
+    rig, monkeypatch
+):
+    rig.host.observation = "【电脑前】一人坐在显示器前。"
+    await rig.link._cycle()
+    rig.host.observation = "【卧床】一个人睁着眼躺在床上。"
+    await rig.link._cycle()
+    rig.host.choice = "一号位"
+    rig.host.observation = "【手柄】有人在电脑前握着游戏手柄。"
+    await rig.link._cycle()
+    assert len(rig.host.signals) == 2
+    assert rig.lens.events.count("frame") == 3
+    rig.host.observation = "【电脑前】一个人面向显示器。"
+    monkeypatch.setattr(companion_module, "monotonic", lambda: monotonic() + 3601)
+    await rig.link._cycle()
+    assert len(rig.host.signals) == 3
+    assert rig.host.signals[0]["summary"] != rig.host.signals[-1]["summary"]
 
 
 @pytest.mark.parametrize(

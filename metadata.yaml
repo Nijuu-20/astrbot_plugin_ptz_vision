@@ -1,7 +1,7 @@
 name: astrbot_plugin_ptz_vision
 display_name: 云台视觉 · PTZ Vision
-desc: 主人私聊的云台视觉、短时动作观察与陪伴小屋联动。仅使用已配对的本机摄像头。
-version: 1.0.0
+desc: 私聊云台取景、三帧动作观察与陪伴小屋联动。支持可选的人形事件触发和同城授权预设位补看。
+version: 1.2.0
 author: Nijuu-20
 repo: https://github.com/Nijuu-20/astrbot_plugin_ptz_vision
 astrbot_version: ">=4.30.5,<5"

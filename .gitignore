@@ -11,6 +11,8 @@
 *.tmp
 *_config.json
 positions.json
+today.json
+*.backup
 paused
 idle_off
 data/
