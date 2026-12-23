@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PTZ Vision · 镜头工作台</title>
+  <link href="./style.css" rel="stylesheet">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="identity">
+        <svg viewBox="0 0 44 44" aria-hidden="true" class="mark">
+          <rect width="44" height="44" rx="14" fill="#174942"/>
+          <path d="M10 18v-5q0-2 2-2h5m10 0h5q2 0 2 2v5M10 26v5q0 2 2 2h5m10 0h5q2 0 2-2v-5" stroke="#b7e8c1" fill="none" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="22" cy="22" r="7.5" fill="none" stroke="white" stroke-width="2"/>
+          <circle cx="24" cy="20" r="2" fill="#b7e8c1"/>
+        </svg>
+        <div><div class="kicker">PTZ Vision / 私聊视觉</div><h1>镜头工作台</h1></div>
+      </div>
+      <div class="actions"><button id="refresh" class="plain">刷新状态</button><button id="pause" class="pause" disabled>暂停镜头</button></div>
+    </header>
+    <p id="notice" role="status" hidden></p>
+    <div id="loading">正在读取镜头配置…</div>
+    <div id="app" hidden>
+      <section class="strip" aria-label="服务状态">
+        <div><small>摄像头</small><b id="camera"></b><span id="cameraNote"></span></div>
+        <div><small>私聊观察</small><b id="private"></b><span id="provider"></span></div>
+        <div><small>空闲观察</small><b id="idle"></b><span id="gate"></span></div>
+      </section>
+      <div class="layout">
+        <section class="card">
+          <div class="card-head"><h2>云台朝向</h2><button id="read" class="link">读取位置</button></div>
+          <div class="scope">
+            <svg viewBox="0 0 348 219" class="dial" role="img" aria-label="从上方看，预设位相对于一号位的水平方向示意">
+              <g stroke="#466762" fill="none" stroke-width="1">
+                <circle cx="174" cy="113" r="84"/><circle cx="174" cy="113" r="58" stroke-dasharray="3 5"/>
+                <path d="M174 19v188M80 113h188" stroke-dasharray="3 5"/>
+              </g>
+              <g id="ticks"></g><g id="points"></g>
+              <circle cx="174" cy="113" r="19" fill="#345e56"/>
+              <circle cx="174" cy="113" r="10" fill="#abcabb"/>
+              <circle cx="174" cy="113" r="6" fill="#0f3631"/>
+              <circle cx="176" cy="111" r="2" fill="#ebfff8"/>
+            </svg>
+            <div class="readout"><span id="direction">尚未读取位置</span><span id="coords">上方为首个预设位</span></div>
+          </div>
+          <div class="controls">
+            <div class="pad" aria-label="微调云台">
+              <button data-move="上" aria-label="向上微调">↑</button>
+              <button data-move="左" aria-label="向左微调">←</button>
+              <button id="home" class="home" aria-label="回到首个预设位">回正</button>
+              <button data-move="右" aria-label="向右微调">→</button>
+              <button data-move="下" aria-label="向下微调">↓</button>
+            </div>
+            <div><h3>手动微调</h3><p>点一下移动一步。用手机查看实际画面，调整好后保存位置。</p><p>这里只控制云台，不会拍照或调用模型。</p></div>
+          </div>
+        </section>
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2>预设位置</h2><button id="add" class="link">＋ 保存当前朝向</button></div>
+            <div id="views"></div>
+            <p class="muted">首个位置用于回正。临时观察会在取景后回到转动前的方向。</p>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>陪伴小屋</h2><button id="toggle" class="minor">停止主动观察</button></div>
+            <div class="line"><span>私聊窗口</span><b id="linked"></b></div>
+            <div class="line"><span>主动联系素材</span><b id="share"></b></div>
+            <div class="line"><span>最近取景</span><b id="last"></b></div>
+            <p class="muted" id="policy"></p>
+            <p class="muted" id="statusNote"></p>
+          </section>
+        </div>
+      </div>
+      <footer>只有绑定的私聊能调用镜头。取景时画面会交给选定的视觉模型，插件不保存照片、不录音。暂停只停止本插件的调用。</footer>
+    </div>
+  </main>
+  <dialog id="edit">
+    <form id="editForm">
+      <h2 id="formTitle">保存预设位</h2>
+      <label>名称<input id="name" required maxlength="16" autocomplete="off" placeholder="例如 书桌"></label>
+      <label class="choice"><input id="allowed" type="checkbox">允许机器人空闲时看这个位置</label>
+      <label class="choice" id="replaceLabel"><input id="replace" type="checkbox">用镜头当前朝向重新标定</label>
+      <p id="editNote">未勾选主动观察的位置仅供本人私聊按需使用。</p>
+      <div id="formIssue" role="alert"></div>
+      <div class="dialogActions"><button type="button" class="link danger" id="remove">移除位置</button><span></span><button type="button" id="cancel" class="plain">取消</button><button type="submit" id="save">保存</button></div>
+    </form>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

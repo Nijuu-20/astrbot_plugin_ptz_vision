@@ -1,0 +1,64 @@
+{
+  "enabled": {
+    "type": "bool",
+    "description": "允许镜头调用",
+    "default": false,
+    "hint": "开启前先在同一 Windows 账号下完成配对。"
+  },
+  "platform_id": {
+    "type": "string",
+    "description": "QQ 适配器实例 ID",
+    "default": ""
+  },
+  "bot_id": {
+    "type": "string",
+    "description": "机器人的 QQ 号",
+    "default": ""
+  },
+  "owner_id": {
+    "type": "string",
+    "description": "唯一获准私聊的 QQ 号",
+    "default": ""
+  },
+  "persona_id": {
+    "type": "string",
+    "description": "允许使用镜头的人格 ID",
+    "default": ""
+  },
+  "provider_id": {
+    "type": "string",
+    "description": "图像理解模型",
+    "default": "",
+    "hint": "照片只交给此供应商。请选择支持多张图片输入的模型。",
+    "_special": "select_provider"
+  },
+  "view_hint": {
+    "type": "string",
+    "description": "预设位说明",
+    "default": "",
+    "hint": "供机器人选择视角，例如一号位为窗前、二号位为书桌。请按实际情况填写。"
+  },
+  "idle_enabled": {
+    "type": "bool",
+    "description": "允许在陪伴插件空闲时自主观察",
+    "default": false,
+    "hint": "仅可看工作台中已授权的位置。没有每日取景上限。"
+  },
+  "idle_after_minutes": {
+    "type": "int",
+    "description": "私聊安静多少分钟后视为空闲",
+    "default": 10
+  },
+  "consider_minutes": {
+    "type": "int",
+    "description": "空闲时隔多少分钟考虑观察一次",
+    "default": 20,
+    "hint": "这是判断间隔。机器人可以决定本次不看。"
+  },
+  "share_interesting": {
+    "type": "bool",
+    "description": "允许把有趣的变化交给陪伴插件判断是否分享",
+    "default": false,
+    "hint": "还需要在陪伴小屋授权「提交主动联系素材」。不会由本插件直接发送 QQ 消息。"
+  }
+}

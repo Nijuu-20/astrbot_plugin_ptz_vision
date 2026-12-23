@@ -1,0 +1,10 @@
+{
+  "metadata": {
+    "display_name": "云台视觉 · PTZ Vision"
+  },
+  "views": {
+    "camera": {
+      "title": "镜头工作台"
+    }
+  }
+}

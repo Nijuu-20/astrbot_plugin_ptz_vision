@@ -1,0 +1,13 @@
+name: astrbot_plugin_ptz_vision
+display_name: 云台视觉 · PTZ Vision
+desc: 主人私聊的云台视觉、短时动作观察与陪伴小屋联动。仅使用已配对的本机摄像头。
+version: 1.0.0
+author: Nijuu-20
+repo: https://github.com/Nijuu-20/astrbot_plugin_ptz_vision
+astrbot_version: ">=4.30.5,<5"
+support_platforms:
+  - aiocqhttp
+category: AI 增强
+help: |
+  主人私聊发送「镜头状态」「镜头暂停」「镜头恢复」「镜头位置」「镜头回正」「镜头停止主动」「镜头开启主动」。
+  在插件视图「镜头工作台」标定本机预设位。空闲观察需在陪伴小屋对对应私聊窗口授权。

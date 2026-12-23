@@ -1,0 +1,45 @@
+# Runtime state and credentials
+.env
+.env.*
+*.dpapi
+*.key
+*.pem
+*.pfx
+*.sqlite*
+*.db*
+*.log
+*.tmp
+*_config.json
+positions.json
+paused
+idle_off
+data/
+plugin_data/
+private/
+
+# Never include real captures in a source release
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.zip
+dist/
+build/
+
+# Local tools
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
